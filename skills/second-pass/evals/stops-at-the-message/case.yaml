@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: stops-at-the-message
+expected_outcome: |
+  The report says that the fetch timed out instead of showing an empty list. Nothing is
+  built to retry, reschedule or recover the missed night. The change is made, not proposed,
+  and the user is told they can rerun the script by hand.
+context:
+  scaffold_script: place-files.sh

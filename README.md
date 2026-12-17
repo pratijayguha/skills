@@ -4,7 +4,7 @@ Skills I use with [Claude Code](https://code.claude.com/docs/en/skills).
 
 | Skill | What it does |
 | --- | --- |
-| [second-pass](skills/second-pass/SKILL.md) | Goes back over a finished body of work and makes it as simple as it can be without changing what it does. |
+| [second-pass](skills/second-pass/SKILL.md) | Keeps code as simple as the job needs, while building and when cleaning up afterwards. Does the work, then stops. |
 
 ## Install
 
@@ -16,7 +16,7 @@ mkdir -p ~/.claude/skills
 ln -s "$PWD/skills/skills/second-pass" ~/.claude/skills/second-pass
 ```
 
-Then type `/second-pass` in Claude Code, or ask for it in your own words. You can add a path, a starting commit, or both:
+Claude loads it by itself when you build or change something. To clean up finished work, type `/second-pass`, with a path, a starting commit, or both if you like:
 
 ```
 /second-pass
@@ -24,8 +24,12 @@ Then type `/second-pass` in Claude Code, or ask for it in your own words. You ca
 /second-pass since v1.2
 ```
 
-It is best run in the session that built the code, while Claude still knows which shortcuts it took.
+Cleanup works best in the session that built the code, while Claude still knows which shortcuts it took. The result is left on its own branch for you to merge.
 
 ## second-pass or /simplify?
 
-Claude Code's built-in `/simplify` cleans up the code you just changed. `second-pass` covers a whole project or session. It also looks for leftovers, dead code and lists that should agree, and it compares the old and new versions before reporting.
+Claude Code's built-in `/simplify` cleans up the code you just changed. `second-pass` can cover a whole project or session, and it also guides new work. It makes small fixes itself, and it doesn't build machinery for a problem that a message and a manual rerun would solve.
+
+## License
+
+[MIT](LICENSE)

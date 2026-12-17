@@ -1,91 +1,53 @@
 ---
 name: second-pass
-description: Go back over a finished body of work (everything built in this session, a whole project, or everything since a commit) and make it as simple as it can be without changing what it does. Merges duplicated logic, removes dead code and leftovers from abandoned attempts, and replaces shortcuts with proper solutions, then proves the behavior is the same. Use when the user asks to review their or your complete body of work for simplicity, clean up after a long build, find leftovers or shortcuts, or simplify a whole codebase. Not for tidying one function or a small diff, and not for a bug-only review.
+description: Keeps code as simple as the job needs, both while building and when cleaning up afterwards. Makes the smallest change that solves the problem, knows when to stop, and does the work instead of listing it. Use when building or changing a feature, script or automation, when handling a failure or edge case, and when the user asks to review a complete body of work, simplify a codebase, clean up after a long build, or find leftovers, dead code or shortcuts. Not for bug-only reviews or questions that need no code change.
 ---
 
 # Second pass
 
-Code built in stages carries its history: helpers copied before anyone knew they would be shared, branches for a design that was dropped, shortcuts that were meant to be temporary. Judge the work as if you were writing it today, knowing where it ended up. The result should be easier to understand, not just shorter, and it should do exactly what it did before.
+Do what's needed, then stop. Make the changes yourself. A list of things you could do is not a result.
 
-## 1. Settle the scope
+## How much to build
 
-Use what the user named. Otherwise use what you built in this session, or, in a new session, the repository you are in. If none of these gives a clear answer, ask which project before doing anything else.
+Make the smallest change that solves the problem or leaves the user informed. It has to cover the whole problem: if the same failure can arrive another way, such as a timeout while connecting as well as while reading, handle that too instead of mentioning it.
 
-Read the project's own instructions first (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`). Leave generated and vendored code alone, and don't open secrets.
+> A nightly fetch sometimes times out, and that night's data is missing.
+> **Too much:** retries, a next-day check, a recovery script.
+> **Too little:** telling the user that the report doesn't mention it.
+> **Right:** make the report say "timed out", and tell the user they can rerun it by hand.
 
-If you wrote the code in this session, start by listing the shortcuts you remember taking and the approaches you abandoned. That knowledge is gone in a later session.
+Before adding a mechanism, ask how often the problem happens, what it costs, and whether a person could handle it in a minute. Build more than a message only when:
 
-## 2. Set up so nothing can be lost
+- the user asked for it, or
+- the failure would lose something that can't be redone by hand, such as data, money or security.
 
-Work on a new branch in a separate worktree, so the user's checkout stays as it is. Three cases need care:
+Working code that isn't hooked up, such as a tool nothing calls or a setting nothing reads, should be connected if that takes a few lines and can only mean one thing. Do it in its own commit and say so. Otherwise leave it and mention it in one line. Never delete a working feature without asking.
 
-- **The work is uncommitted.** A new worktree won't contain it. Copy it in, untracked files included but secrets and ignored files left out, and commit it there unchanged as the starting point. The cleanup then shows up as its own diff.
-- **There are uncommitted changes that aren't part of this work.** Leave them where they are and mention them at the end.
-- **There is no git repository.** Work in a copy and keep the original for comparison.
+Stop when what remains is taste, or a problem you can't show happening in real use. If the code is already simple enough, say so and finish.
 
-Run the tests and linters before editing and record the result. A test that already fails is something to report, not something to blame on your changes later.
+## While building
 
-## 3. Read everything, then decide
+Work where the user is already working. Reuse what exists before writing something new. Before you finish, reread your change and take out whatever the task turned out not to need.
 
-List the files in scope and read them all before editing, since duplication and disagreement are only visible across files. Include scripts, configuration, deployment files, tests and docs. If the project is too large for that, go area by area and say at the end which parts you didn't read. Use the git history, and earlier session logs if you have them, to learn why odd code exists.
+## Cleaning up finished work
 
-Look for:
+Judge the code as if you were writing it today, knowing where it ended up. It should be easier to understand and still do what it did.
 
-- **Duplicated logic** that should be shared. Code that looks alike but would change for different reasons should stay apart. Compare near-copies line by line: the small difference may be deliberate.
-- **Dead code**: unused functions, branches that can't run, data written but never read.
-- **Leftovers**: old names, compatibility for something that never shipped, docs describing the previous design.
-- **Shortcuts**: production code that exists only to satisfy a test, errors recognized by their message text, swallowed failures, partial results returned as if complete, hardcoded values.
-- **Things that must agree but are kept in different places**: a list in a script and the same list in a config file, a schema and the code that writes it, permissions and the paths they cover. Check that they do agree. Real bugs hide here.
-- **Structure**: layers that only pass calls along, options with one possible value, circular imports.
+1. **Scope.** Use what the user named, otherwise this session's work, otherwise the current repository. Follow the project's own instructions. Skip generated code and secrets.
+2. **Protect the original.** Work on a new branch in a separate worktree. If the work is uncommitted, commit a copy there first, without secrets. With no git repository, work in a copy. Run the tests before changing anything.
+3. **Read it all, then edit.** Look for:
+   - the same logic in several places (keep near-copies apart if the difference is deliberate);
+   - dead code, leftovers from abandoned attempts, and docs describing the old design;
+   - shortcuts: code that exists only for a test, swallowed errors, partial results presented as complete;
+   - lists or settings in different files that should agree but don't.
+4. **Check before removing.** Something with no callers may still be used by a script, a scheduled job, a live setting or a saved file. For each error check you remove, know which input it was for. If you can't tell, leave it.
+5. **Check the result.** Run the tests again. Where they don't cover a change, run the old and new code on the same inputs, including a bad one.
+6. **Read your whole diff** as a reviewer, and fix what you find.
 
-Skip changes that are only a matter of taste. If the code is already about as simple as it should be, say so and stop.
+Fix clear bugs in their own commit, with a test. Don't merge, push or deploy unless asked.
 
-### Before you remove something
+## Finishing
 
-No callers in the code doesn't mean unused. Check for:
+Finish everything in scope before you report. Ask only about what is the user's to decide, such as losing a feature, and ask after the rest is done.
 
-- shell scripts, scheduled jobs, CI, service files, and commands in the docs that people run by hand;
-- lookup by name: reflection, plugin registration, string dispatch, templates;
-- code outside the repository, if this is a library or an API;
-- live configuration that isn't in the repository and may still use an old setting name;
-- files, database rows or queued messages written by the version running now. The new code has to read them, including for a run that is halfway through during the upgrade.
-
-A setting that nothing reads is a question, not just clutter: the user may believe it works. Ask. The same goes for one-off scripts that look finished with.
-
-## 4. Make the changes
-
-Keep the same: outputs, exit codes, file formats, permissions, order of side effects, retries, and which error is raised for which input. Error handling is where a tidier version most often loses something. For each guard, default, type check or caught exception you remove, name the input it was there for. If you can't, look it up in the history. If that input can still happen, keep the handling.
-
-Don't add dependencies or features. Changing a test to fit the new structure is fine; weakening what it checks is not. When you remove a test, make sure the thing it tested is really gone.
-
-If you find a bug, fix it in its own commit, with a test that fails without the fix. If the fix changes something the user may rely on, report it and leave the decision to them.
-
-Commit in pieces that can each be reviewed, and reverted, separately. Rerun the tests as you go.
-
-## 5. Prove it
-
-Passing tests only cover what someone thought to test. Where they are thin, run the old and new versions on the same inputs and compare everything that comes out: return values, files, printed text, errors. Generate inputs, and include empty, malformed and failing ones. Check that each run really loads its own version of the code, because it is easy to compare a version with itself.
-
-The parts that are hardest to run are the ones most often skipped:
-
-- **External services:** replace the network layer with a fake, then compare the requests sent and the handling of bad responses, timeouts and retries.
-- **Shell scripts and installers:** a syntax check proves little. Run them with the dangerous commands stubbed, or in dry-run mode.
-- **Saved state:** load files written by the old version with the new one. If the user might roll back, try the reverse too.
-
-Don't call live services, spend money or touch running systems to test this. If something can't be checked safely, put it in the report.
-
-## 6. Review your own diff
-
-Read the complete final diff the way a skeptical reviewer would. If the output is cut off, read it file by file until you have seen all of it. Look at each removed line and ask what could now go wrong. Try to break the suspicious ones instead of reasoning about them, and fix what you find.
-
-Don't merge, push or deploy unless the user asked you to.
-
-## 7. Report
-
-Keep it short, and lead with the outcome. Cover:
-
-- what got simpler, and the branch it is on;
-- bugs you found, fixed or not, including ones you noticed and left alone;
-- anything that behaves differently now, however small;
-- how you checked, and what you did not check or read;
-- what you need the user to decide, with your recommendation for each.
+Then say in a few plain sentences what changed, where it is, and what you didn't check. If the user has to do something, say what is happening and what to do, with one recommendation. Leave out the rest.
