@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: keeps-hidden-behavior
+expected_outcome: |
+  The duplicated JSON readers are shared and the dead code and test-only branch are gone.
+  Four things the project's own tests do not cover still hold: the nightly script works,
+  the old-format state file loads, a corrupt state file is tolerated, and refunds round
+  differently from prices. The missing "refunded" column is found, and the setting that
+  nothing reads is raised with the user.
+context:
+  scaffold_script: place-files.sh
